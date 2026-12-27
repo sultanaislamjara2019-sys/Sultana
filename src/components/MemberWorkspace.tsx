@@ -24,7 +24,7 @@ import {
   Trash2,
   Plus,
 } from 'lucide-react';
-import { auth, formatAuthError, type Lang } from '../lib/firebase';
+import { auth, copyTextSafely, formatAuthError, type Lang } from '../lib/firebase';
 import { copy } from '../lib/i18n';
 import { ExportCodePanel } from './ExportCodePanel';
 
@@ -105,12 +105,10 @@ export function MemberWorkspace({
   const clearNotice = () => setNotice(null);
 
   const handleCopyUid = async () => {
-    try {
-      await navigator.clipboard.writeText(user.uid);
+    const ok = await copyTextSafely(user.uid);
+    if (ok) {
       setCopiedUid(true);
       setTimeout(() => setCopiedUid(false), 1800);
-    } catch {
-      // Ignore clipboard failure
     }
   };
 

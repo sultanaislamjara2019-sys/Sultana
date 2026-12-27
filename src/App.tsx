@@ -68,16 +68,33 @@ export default function App() {
   );
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    const fallbackTimer = window.setTimeout(() => {
       setLoading(false);
-      if (firebaseUser) {
-        loadActivity(firebaseUser.uid);
-      } else {
-        setActivity([]);
+    }, 4000);
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (firebaseUser) => {
+        window.clearTimeout(fallbackTimer);
+        setUser(firebaseUser);
+        setLoading(false);
+        if (firebaseUser) {
+          loadActivity(firebaseUser.uid);
+        } else {
+          setActivity([]);
+        }
+      },
+      () => {
+        window.clearTimeout(fallbackTimer);
+        setUser(null);
+        setLoading(false);
       }
-    });
-    return unsubscribe;
+    );
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, [loadActivity]);
 
   const handleUserUpdated = useCallback((updated: User) => {

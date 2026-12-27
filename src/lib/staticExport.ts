@@ -1,6 +1,6 @@
 import { firebaseConfig } from './firebase';
 
-export type ExportFileName = 'index.html' | 'style.css' | 'app.js';
+export type ExportFileName = 'index.html' | 'style.css' | 'app.js' | 'firestore.rules' | 'storage.rules';
 
 export function getStandaloneFiles(): Record<ExportFileName, string> {
   const indexHtml = `<!DOCTYPE html>
@@ -740,6 +740,36 @@ $("togglePassword").addEventListener("click", () => {
   $("togglePassword").textContent = isPw ? texts[lang].hide : texts[lang].show;
 });
 
+function formatError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  const host = window.location.hostname || "username.github.io";
+  const en = {
+    "auth/invalid-email": "Please enter a valid email address.",
+    "auth/invalid-credential": "Incorrect email or password. Please check and try again.",
+    "auth/email-already-in-use": "An account already exists with this email address.",
+    "auth/weak-password": "Password must be at least 6 characters.",
+    "auth/popup-closed-by-user": "Sign-in window was closed before completing.",
+    "auth/popup-blocked": "Popup was blocked by your browser. Please allow popups and retry.",
+    "auth/unauthorized-domain": "Add " + host + " in Firebase Console -> Authentication -> Settings -> Authorized domains.",
+    "auth/operation-not-allowed": "Enable this sign-in method in Firebase Console -> Authentication -> Sign-in method.",
+    "auth/requires-recent-login": "Please sign out and sign in again before changing your password."
+  };
+  const bn = {
+    "auth/invalid-email": "সঠিক ইমেইল ঠিকানা লিখুন।",
+    "auth/invalid-credential": "ইমেইল অথবা পাসওয়ার্ড ভুল।",
+    "auth/email-already-in-use": "এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে।",
+    "auth/weak-password": "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
+    "auth/popup-closed-by-user": "সাইন-ইন সম্পন্ন হওয়ার আগেই উইন্ডোটি বন্ধ হয়েছে।",
+    "auth/popup-blocked": "ব্রাউজার পপ-আপ ব্লক করেছে।",
+    "auth/unauthorized-domain": "Firebase Console -> Authentication -> Settings -> Authorized domains-এ গিয়ে " + host + " যোগ করুন।",
+    "auth/operation-not-allowed": "Firebase Console -> Authentication -> Sign-in method থেকে এই পদ্ধতিটি চালু করুন।",
+    "auth/requires-recent-login": "পাসওয়ার্ড পরিবর্তনের আগে লগআউট করে পুনরায় সাইন-ইন করুন।"
+  };
+  const table = lang === "bn" ? bn : en;
+  if (code && table[code]) return table[code];
+  return (err && err.message ? err.message : "Something went wrong.").replace(/^Firebase:\\s*/i, "");
+}
+
 $("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert($("alertBox"));
@@ -763,7 +793,7 @@ $("authForm").addEventListener("submit", async (e) => {
       showAlert($("alertBox"), texts[lang].resetSent, "success");
     }
   } catch (err) {
-    showAlert($("alertBox"), err.message.replace(/^Firebase:\\s*/i, ""));
+    showAlert($("alertBox"), formatError(err));
   }
 });
 
@@ -772,7 +802,7 @@ $("googleBtn").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, googleProvider);
   } catch (err) {
-    showAlert($("alertBox"), err.message.replace(/^Firebase:\\s*/i, ""));
+    showAlert($("alertBox"), formatError(err));
   }
 });
 
@@ -785,14 +815,18 @@ $("sendVerifyBtn").addEventListener("click", async () => {
     await sendEmailVerification(auth.currentUser);
     showAlert($("dashAlert"), texts[lang].verifySent, "success");
   } catch (err) {
-    showAlert($("dashAlert"), err.message.replace(/^Firebase:\\s*/i, ""));
+    showAlert($("dashAlert"), formatError(err));
   }
 });
 
 $("refreshBtn").addEventListener("click", async () => {
   if (!auth.currentUser) return;
-  await reload(auth.currentUser);
-  renderDashboard(auth.currentUser);
+  try {
+    await reload(auth.currentUser);
+    renderDashboard(auth.currentUser);
+  } catch (err) {
+    showAlert($("dashAlert"), formatError(err));
+  }
 });
 
 $("profileForm").addEventListener("submit", async (e) => {
@@ -804,7 +838,7 @@ $("profileForm").addEventListener("submit", async (e) => {
     renderDashboard(auth.currentUser);
     showAlert($("dashAlert"), texts[lang].nameSaved, "success");
   } catch (err) {
-    showAlert($("dashAlert"), err.message.replace(/^Firebase:\\s*/i, ""));
+    showAlert($("dashAlert"), formatError(err));
   }
 });
 
@@ -822,11 +856,17 @@ $("passwordForm").addEventListener("submit", async (e) => {
     $("newPassword").value = "";
     showAlert($("dashAlert"), texts[lang].pwSaved, "success");
   } catch (err) {
-    showAlert($("dashAlert"), err.message.replace(/^Firebase:\\s*/i, ""));
+    showAlert($("dashAlert"), formatError(err));
   }
 });
 
+const loadingFallback = setTimeout(() => {
+  $("loadingView").classList.add("hidden");
+  if (!auth.currentUser) $("authView").classList.remove("hidden");
+}, 4000);
+
 onAuthStateChanged(auth, (user) => {
+  clearTimeout(loadingFallback);
   $("loadingView").classList.add("hidden");
   if (user) {
     $("authView").classList.add("hidden");
@@ -838,15 +878,80 @@ onAuthStateChanged(auth, (user) => {
     $("headerSignOut").classList.add("hidden");
     $("authView").classList.remove("hidden");
   }
+}, () => {
+  clearTimeout(loadingFallback);
+  $("loadingView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
 });
 
 applyLanguage();
+`;
+
+  const firestoreRules = `rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper: signed-in user matches the path owner UID
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // User profile documents: users can only read and manage their own profile
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt'])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100))
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 200));
+      allow delete: if isOwner(userId);
+
+      // Personal notes subcollection: private to each authenticated user
+      match /notes/{noteId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['text', 'createdAt', 'updatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+      }
+    }
+
+    // Deny access to all other documents by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+`;
+
+  const storageRules = `rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Users can only read/write images inside their own folder (max 5 MB)
+    match /users/{userId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
 `;
 
   return {
     'index.html': indexHtml,
     'style.css': styleCss,
     'app.js': appJs,
+    'firestore.rules': firestoreRules,
+    'storage.rules': storageRules,
   };
 }
 
@@ -856,7 +961,9 @@ export function triggerFileDownload(filename: ExportFileName, content: string): 
       ? 'text/html;charset=utf-8'
       : filename === 'style.css'
       ? 'text/css;charset=utf-8'
-      : 'text/javascript;charset=utf-8';
+      : filename === 'app.js'
+      ? 'text/javascript;charset=utf-8'
+      : 'text/plain;charset=utf-8';
 
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

@@ -5,7 +5,7 @@ import {
   triggerFileDownload,
   type ExportFileName,
 } from '../lib/staticExport';
-import type { Lang } from '../lib/firebase';
+import { copyTextSafely, type Lang } from '../lib/firebase';
 import { copy } from '../lib/i18n';
 
 interface ExportCodePanelProps {
@@ -13,7 +13,13 @@ interface ExportCodePanelProps {
   compact?: boolean;
 }
 
-const FILE_ORDER: ExportFileName[] = ['index.html', 'style.css', 'app.js'];
+const FILE_ORDER: ExportFileName[] = [
+  'index.html',
+  'style.css',
+  'app.js',
+  'firestore.rules',
+  'storage.rules',
+];
 
 export function ExportCodePanel({ lang, compact = false }: ExportCodePanelProps) {
   const t = copy[lang].exporter;
@@ -23,12 +29,10 @@ export function ExportCodePanel({ lang, compact = false }: ExportCodePanelProps)
   const [downloadedNotice, setDownloadedNotice] = useState(false);
 
   const handleCopy = async (filename: ExportFileName) => {
-    try {
-      await navigator.clipboard.writeText(files[filename]);
+    const ok = await copyTextSafely(files[filename]);
+    if (ok) {
       setCopiedFile(filename);
       setTimeout(() => setCopiedFile((prev) => (prev === filename ? null : prev)), 2000);
-    } catch {
-      // Clipboard API may be blocked in restricted iframes.
     }
   };
 

@@ -74,7 +74,7 @@ export const copy: Record<
       downloadAllBtn: string;
       downloadedHint: string;
       files: Record<
-        'index.html' | 'style.css' | 'app.js',
+        'index.html' | 'style.css' | 'app.js' | 'firestore.rules' | 'storage.rules',
         { label: string; description: string }
       >;
     };
@@ -242,8 +242,8 @@ export const copy: Record<
       copyBtn: 'Copy Code',
       copiedBtn: 'Copied',
       downloadBtn: 'Download',
-      downloadAllBtn: 'Download All 3 Files',
-      downloadedHint: 'Files downloaded. Upload them to GitHub to go live.',
+      downloadAllBtn: 'Download All 5 Files',
+      downloadedHint: 'Files downloaded. Upload web files to GitHub and paste rules in Firebase Console.',
       files: {
         'index.html': {
           label: 'index.html',
@@ -256,6 +256,14 @@ export const copy: Record<
         'app.js': {
           label: 'app.js',
           description: 'Firebase v11 Auth module with your sultana-61ee6 configuration.',
+        },
+        'firestore.rules': {
+          label: 'firestore.rules',
+          description: 'Secure owner-only Firestore rules. Paste into Firebase Console → Firestore Database → Rules.',
+        },
+        'storage.rules': {
+          label: 'storage.rules',
+          description: 'Secure owner-only Storage rules (images, max 5 MB). Paste into Firebase Console → Storage → Rules.',
         },
       },
     },
@@ -421,8 +429,8 @@ export const copy: Record<
       copyBtn: 'কোড কপি করুন',
       copiedBtn: 'কপি হয়েছে',
       downloadBtn: 'ডাউনলোড',
-      downloadAllBtn: 'সবগুলো (৩টি ফাইল) ডাউনলোড করুন',
-      downloadedHint: 'ফাইল ডাউনলোড হয়েছে। এখন GitHub-এ আপলোড করলেই লাইভ হবে।',
+      downloadAllBtn: 'সবগুলো (৫টি ফাইল) ডাউনলোড করুন',
+      downloadedHint: 'ফাইল ডাউনলোড হয়েছে। HTML/CSS/JS GitHub-এ এবং rules ফাইল Firebase Console-এ দিন।',
       files: {
         'index.html': {
           label: 'index.html',
@@ -435,6 +443,14 @@ export const copy: Record<
         'app.js': {
           label: 'app.js',
           description: 'sultana-61ee6 কনফিগারেশনসহ আসল Firebase v11 Auth কোড।',
+        },
+        'firestore.rules': {
+          label: 'firestore.rules',
+          description: 'নিরাপদ Firestore সিকিউরিটি রুলস। Firebase Console → Firestore Database → Rules-এ পেস্ট করুন।',
+        },
+        'storage.rules': {
+          label: 'storage.rules',
+          description: 'নিরাপদ Storage সিকিউরিটি রুলস (ছবি, সর্বোচ্চ ৫ MB)। Firebase Console → Storage → Rules-এ পেস্ট করুন।',
         },
       },
     },

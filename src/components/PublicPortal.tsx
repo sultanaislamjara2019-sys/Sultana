@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Check, Copy, ShieldCheck } from 'lucide-react';
 import heroWorkspaceImg from '../assets/images/hero_auth_workspace_1798361400495.jpg';
 import studioWideImg from '../assets/images/studio_workspace_wide_1798361399918.jpg';
 import { AuthForm, type AuthMode } from './AuthForm';
 import { ExportCodePanel } from './ExportCodePanel';
-import type { Lang } from '../lib/firebase';
+import { copyTextSafely, type Lang } from '../lib/firebase';
 import { copy } from '../lib/i18n';
 
 interface PublicPortalProps {
@@ -18,6 +18,18 @@ export function PublicPortal({ lang, onLangChange, onAuthEvent }: PublicPortalPr
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [studioImgFailed, setStudioImgFailed] = useState(false);
+  const [copiedHost, setCopiedHost] = useState(false);
+
+  const currentHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'username.github.io';
+
+  const handleCopyHost = async () => {
+    const ok = await copyTextSafely(currentHost);
+    if (ok) {
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 1800);
+    }
+  };
 
   const focusAuth = (mode: AuthMode = 'signin') => {
     setAuthMode(mode);
@@ -248,13 +260,40 @@ export function PublicPortal({ lang, onLangChange, onAuthEvent }: PublicPortalPr
               ))}
             </div>
 
-            <div className="mt-10 rounded-xl border border-slate-200 bg-white p-6">
-              <h3 className="font-display text-base font-semibold text-slate-900">
-                {t.deploy.firebaseNoteTitle}
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed max-w-4xl">
-                {t.deploy.firebaseNoteBody}
-              </p>
+            <div className="mt-10 rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+              <div>
+                <h3 className="font-display text-base font-semibold text-slate-900">
+                  {t.deploy.firebaseNoteTitle}
+                </h3>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed max-w-4xl">
+                  {t.deploy.firebaseNoteBody}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className="font-mono text-xs text-slate-800 bg-slate-100 border border-slate-200 rounded-md px-3 py-2 break-all">
+                  {currentHost}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyHost}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+                >
+                  {copiedHost ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {copiedHost
+                      ? lang === 'bn'
+                        ? 'কপি হয়েছে'
+                        : 'Copied'
+                      : lang === 'bn'
+                      ? 'ডোমেইন কপি করুন'
+                      : 'Copy domain'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
