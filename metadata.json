@@ -1,0 +1,6 @@
+{
+  "name": "Sultana",
+  "description": "Firebase Authentication portal, member workspace, and standalone HTML/CSS/JS GitHub Pages export for the sultana-61ee6 project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
